@@ -1,0 +1,1 @@
+CREATE TABLE push_receipts(id TEXT PRIMARY KEY,house TEXT NOT NULL,items TEXT NOT NULL,sent TEXT NOT NULL,shown TEXT);

@@ -1,0 +1,1 @@
+ALTER TABLE products ADD COLUMN house TEXT NOT NULL DEFAULT 'main';

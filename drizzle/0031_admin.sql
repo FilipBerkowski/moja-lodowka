@@ -1,0 +1,1 @@
+CREATE TABLE admin_tests(id TEXT PRIMARY KEY,uid TEXT NOT NULL,sub_id TEXT NOT NULL,sent TEXT NOT NULL,status INTEGER,shown TEXT);

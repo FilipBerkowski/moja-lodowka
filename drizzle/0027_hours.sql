@@ -1,0 +1,1 @@
+CREATE TABLE notification_hours(uid TEXT PRIMARY KEY,hour INTEGER NOT NULL CHECK(hour BETWEEN 0 AND 23));

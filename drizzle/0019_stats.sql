@@ -1,0 +1,1 @@
+CREATE TABLE visit_days(house TEXT NOT NULL,day TEXT NOT NULL,seen TEXT NOT NULL,PRIMARY KEY(house,day));

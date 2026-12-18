@@ -1,0 +1,1 @@
+CREATE TABLE families(house TEXT PRIMARY KEY, code_hash TEXT UNIQUE, expires INTEGER DEFAULT 0, changed TEXT NOT NULL DEFAULT '');

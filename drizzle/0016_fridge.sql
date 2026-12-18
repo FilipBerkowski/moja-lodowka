@@ -1,0 +1,1 @@
+CREATE TABLE thumbnails(id TEXT PRIMARY KEY, house TEXT NOT NULL, jpeg TEXT NOT NULL);

@@ -1,0 +1,1 @@
+CREATE TABLE fridge_links(uid TEXT NOT NULL, home TEXT NOT NULL, house TEXT NOT NULL REFERENCES families(house), ref TEXT UNIQUE NOT NULL, owned INTEGER NOT NULL CHECK(owned IN (0,1)), alias TEXT NOT NULL, PRIMARY KEY(uid,house));

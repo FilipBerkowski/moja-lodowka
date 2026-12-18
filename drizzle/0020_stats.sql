@@ -1,0 +1,1 @@
+CREATE TABLE comparison(house TEXT PRIMARY KEY,start_day TEXT NOT NULL,items INTEGER NOT NULL,cents INTEGER NOT NULL,recorded TEXT NOT NULL);

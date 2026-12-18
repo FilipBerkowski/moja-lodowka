@@ -1,0 +1,1 @@
+CREATE TABLE fridge_choice(uid TEXT PRIMARY KEY, ref TEXT NOT NULL);

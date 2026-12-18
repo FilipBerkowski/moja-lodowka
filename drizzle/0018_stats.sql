@@ -1,0 +1,1 @@
+CREATE TABLE study(house TEXT NOT NULL,member TEXT NOT NULL,first_day TEXT NOT NULL,consent TEXT,rating INTEGER,rated_at TEXT,declined INTEGER NOT NULL DEFAULT 0,dismissed INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(house,member));

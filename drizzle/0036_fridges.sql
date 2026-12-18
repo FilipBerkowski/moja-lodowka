@@ -1,0 +1,1 @@
+CREATE TABLE fridge_names(uid TEXT NOT NULL,ref TEXT NOT NULL,title TEXT NOT NULL,PRIMARY KEY(uid,ref));
