@@ -1,0 +1,22 @@
+{
+  "name": "moja-lodowka",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/validate-artifact.mjs",
+    "test": "node scripts/build.mjs && node --test tests/worker.test.mjs",
+    "dev": "node scripts/dev-server.mjs"
+  },
+  "dependencies": {
+    "@block65/webcrypto-web-push": "2.0.0",
+    "@zxing/browser": "0.2.1",
+    "@zxing/library": "0.23.0",
+    "esbuild": "0.28.2"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "jsbarcode": "3.12.3",
+    "pngjs": "7.0.0"
+  }
+}
