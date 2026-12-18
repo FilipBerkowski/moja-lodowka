@@ -1,0 +1,30 @@
+<!doctype html><html lang="pl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7faf6"><title>Moja lodówka</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/180.png"><link rel="stylesheet" href="/style.css"></head>
+<body><main>
+<header><img width="42" src="/icon.svg" alt=""><h1>Moja lodówka</h1><button data-a="options" aria-label="Powiadomienia i ustawienia" data-icon="bell"></button></header>
+<section id="home"><section id="fridgeList" aria-label="Moje lodówki"></section><aside id="invite" hidden class="card"><h3>Czy marnujemy mniej żywności?</h3><p>Statystyki lodówki są prywatne. Możesz dołączyć do dobrowolnego badania i udostępnić wyniki w zbiorczym raporcie.</p><div class="row"><button class="soft" data-a="learn">Poznaj zasady</button><button data-a="decline">Pomiń</button></div></aside><button class="soft wide" id="surveyTip" hidden data-a="survey">Jak oceniasz aplikację po 30 dniach?</button>
+<div class="hero"><div><b id="today"></b><h2 id="total">Twoje zapasy</h2><span id="summary">Wczytuję produkty…</span></div>
+<svg aria-hidden="true" viewBox="0 0 170 150" fill="none">
+<ellipse cx="92" cy="138" rx="70" ry="7" fill="#498a60" opacity=".18"/>
+<g stroke="#245843" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<g transform="rotate(22 133 65)"><rect x="114" y="7" width="32" height="100" rx="16" fill="#f3bf68"/><path d="M115 33l14-10m-15 28 14-10m-14 28 14-10" stroke="#ad712f" stroke-width="4"/></g>
+<path d="M57 96Q-4 60 17 42Q28 35 33 49Q21 10 43 14Q56 16 54 44Q68 18 76 41Q79 55 57 96Z" fill="#52a76c"/>
+<path d="M40 33l17 57m-5-21 11-22M31 55l20 14"/>
+<g transform="rotate(8 95 56)"><path d="M70 90V42l10-17v-9h29v10l9 15v55" fill="#ffffec"/><path d="M70 42h32l7-16m-29 0h29m-7 16v50h16V41l-9-15" fill="#85c8d3"/><path d="M80 55q12-9 13 3t-13 0Z" fill="#6ba6c2"/></g>
+<path d="M38 85Q16 74 31 60Q41 52 52 60Q72 50 76 68L69 89" fill="#ff8564"/><path d="M52 62q0-12-10-12m10 11q5-13 15-10-3 11-15 10" fill="#63a347"/>
+<path d="M26 79l12 49q1 8 10 8h82q7 0 9-9l10-48" fill="#fff5d5"/><rect x="21" y="75" width="133" height="13" rx="6" fill="#fff9e8"/>
+<path d="M51 100l4 22m67-22-4 22M69 100l2 22m33-22-2 22m-15-22v22" stroke-width="6" stroke="#e2bb75"/>
+<path d="M12 14v12m-6-6h12m134 25v10m-5-5h10"/></g></svg></div>
+<div class="actions"><button class="primary" data-a="scan" data-icon="scan">Skanuj</button><button class="soft" data-a="add" data-icon="plus">Dodaj produkt</button></div>
+<div class="row heading"><h2>Produkty</h2><button aria-label="Szukaj" data-a="find" data-icon="search"></button><button data-a="recent" data-icon="clock">Ostatnie</button></div>
+<input id="search" type="search" placeholder="Szukaj w zapasach" hidden>
+<div id="filters" class="chips"></div><div id="list"></div><button hidden id="pushTip" class="wide soft" data-a="options">Ustaw przypomnienia na telefonie</button></section>
+<section id="other" hidden></section>
+</main><nav>
+<button data-a="home" data-icon="home">Zapasy</button><button data-a="shop" data-icon="bag">Zakupy</button><button data-a="fridge" data-icon="fridge">Lodówka</button><button data-a="stats" data-icon="chart">Statystyki</button><button data-a="options" data-icon="gear">Opcje</button>
+</nav>
+<dialog id="sheet"><div class="row"><h2 id="title"></h2><button data-a="close" data-icon="x" aria-label="Zamknij"></button></div><div id="panel"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="/app.js"></script></body></html>
