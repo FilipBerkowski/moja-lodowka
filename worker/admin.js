@@ -1,4 +1,5 @@
 import {localDay} from './stats.js'
+import {readObject,validInput} from './input.js'
 const ago=(days)=>new Date(Date.parse(localDay(Date.now()))-days*86400000).toISOString().slice(0,10)
 const ref=async(kind,id)=>{
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(kind+'|'+id))
@@ -106,8 +107,8 @@ export async function testAccount(env,b,check,send){
 }
 export async function markShown(req,db){
  if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return
- const b=await req.json().catch(()=>null)
- if(typeof b?.id!=='string'||!/^[-a-f0-9]{36}$/.test(b.id))return
+ const b=await readObject(req)
+ if(!validInput('/test-shown',b))return
  await db.prepare('UPDATE admin_tests SET shown=? WHERE id=? AND shown IS NULL AND sent>=?').bind(new Date().toISOString(),b.id,new Date(Date.now()-600000).toISOString()).run()
 }
 export const adminTools=[
