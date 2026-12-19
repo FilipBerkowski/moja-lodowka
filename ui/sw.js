@@ -7,7 +7,8 @@ self.addEventListener('pushsubscriptionchange',e=>e.waitUntil((async()=>{
 self.addEventListener('push',e=>e.waitUntil((async()=>{
  let data={}
  try{data=e.data.json()}catch{}
- await self.registration.showNotification('Moja lodówka',{body:data.body||'Sprawdź zbliżające się terminy.',tag:data.tag,icon:'/192.png'})
+ const body=data.tag==='test'?'Powiadomienie testowe.':'Sprawdź zbliżające się terminy w aplikacji.'
+ await self.registration.showNotification('Moja lodówka',{body,tag:data.tag,icon:'/192.png'})
  if(data.adminReceipt){
   try{await fetch('/api/test-shown',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:data.adminReceipt})})}catch{}
  }

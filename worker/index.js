@@ -1,12 +1,21 @@
 import {account,registerVisit,adminList,testAccount,adminTools,markShown,cleanActivity} from './admin.js'
 import {context,familyData,manage} from './family.js'
 import {slot} from './slot.js'
+import {readObject,validInput} from './input.js'
 import {identity,prefs,study,report} from './stats.js'
 import {categories,reasons} from '../ui/labels.js'
 import {buildPushPayload} from '@block65/webcrypto-web-push'
-const origin='https://moja-lodowka.example.org'
+const origin=typeof APP_ORIGIN==='undefined'?'http://127.0.0.1:4173':APP_ORIGIN
 const assets=ASSETS
-const headers={'cache-control':'private,no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','content-security-policy':"default-src 'self'; connect-src 'self' https://world.openfoodfacts.org; img-src 'self' data: blob: https://images.openfoodfacts.org; media-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'self'"}
+const headers={
+ 'cache-control':'private, no-store',
+ 'x-content-type-options':'nosniff',
+ 'x-frame-options':'DENY',
+ 'referrer-policy':'no-referrer',
+ 'cross-origin-resource-policy':'same-origin',
+ 'permissions-policy':'camera=(self), microphone=(), geolocation=(), payment=()',
+ 'content-security-policy':"default-src 'self'; connect-src 'self' https://world.openfoodfacts.org; img-src 'self' data: blob: https://images.openfoodfacts.org; media-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'"
+}
 function serve(body,type,status=200){return new Response(body,{status,headers:{...headers,'content-type':type}})}
 function json(data,status=200){return serve(JSON.stringify(data),'application/json; charset=utf-8',status)}
 class Invalid extends Error{}
@@ -99,7 +108,7 @@ async function daily(env,dry){
    const lock=await sql('INSERT OR IGNORE INTO push_deliveries(id,subscription_id,reminder_date,created_at) VALUES(?,?,?,?)',id,sub.id,date,stamp()).run()
    if(!lock.meta.changes){alreadySent++;continue}
    try{
-    const body=list.slice(0,4).map(p=>p.name.slice(0,40)+' – '+({0:'dziś',1:'jutro',3:'za 3 dni'})[delta(p.deadline,date)]).join(' • ')+(list.length>4?' • i '+(list.length-4)+' więcej':'')
+    const body='Sprawdź zbliżające się terminy w aplikacji.'
     const receipt=uuid()
     try{await sql('INSERT INTO push_receipts(id,house,items,sent) VALUES(?,?,?,?)',receipt,sub.house,JSON.stringify(list.slice(0,4).map(p=>p.id)),stamp()).run()}catch{}
     let status=0
@@ -167,10 +176,11 @@ async function api(req,env,path,uid,email){
     q('SELECT id,name,quantity,expiry_date,expiry_type,consumed_at,info,coalesce(due,expiry_date) AS due FROM products WHERE house=? ORDER BY consumed_at IS NOT NULL,due,name').all(),
     q('SELECT id,name,done FROM shopping WHERE house=? ORDER BY done,rowid DESC').all(),
     q('SELECT data,favorite FROM catalogue WHERE house=? ORDER BY favorite DESC,updated DESC LIMIT 150').all()])
-   return json({profile,family,scope:ctx.scope,hour:hour?.hour??8,deviceScope:b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid+'|'+home))),study:studyPrefs,shared:family.count>1,products:products.results.map(p=>({...p,info:JSON.parse(p.info)})),shopping:shop.results,catalog:catalog.results.map(c=>({...JSON.parse(c.data),favorite:c.favorite}))})
+   return json({email,profile,family,scope:ctx.scope,hour:hour?.hour??8,deviceScope:b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid+'|'+home))),study:studyPrefs,shared:family.count>1,products:products.results.map(p=>({...p,info:JSON.parse(p.info)})),shopping:shop.results,catalog:catalog.results.map(c=>({...JSON.parse(c.data),favorite:c.favorite}))})
   }
   if(path.startsWith('/lookup/'))return json(await lookup(path.slice(8),q))
   if(path.startsWith('/photo/')){
+   check(/^[a-f0-9-]{36}$/.test(path.slice(7)))
    const row=await q('SELECT jpeg FROM thumbnails WHERE house=? AND id=?',path.slice(7)).first()
    return row?serve(bytes(row.jpeg),'image/jpeg'):json({},404)
   }
@@ -178,8 +188,11 @@ async function api(req,env,path,uid,email){
   return json({},404)
  }
  check(req.method==='POST'&&req.headers.get('content-type')?.startsWith('application/json')&&(!req.headers.get('origin')||req.headers.get('origin')===new URL(req.url).origin))
- const b=await req.json(),id=clean(b.id,60)
- if(b.scope&&b.scope!==ctx.scope)return json({error:'Zmieniono aktywną lodówkę. Odśwież widok przed zapisem.'},409)
+ const b=await readObject(req)
+ check(validInput(path,b),'Sprawdź pola formularza i ich format.')
+ const id=b.id||''
+ const scoped=env.online && path!=='/receipt' && b.action!=='visit'
+ if((scoped||b.scope)&&b.scope!==ctx.scope)return json({error:'Zmieniono aktywną lodówkę. Odśwież widok przed zapisem.'},409)
  if(path==='/admin')return json(await testAccount(env,b,check,send))
  if(path==='/activity')return json(await registerVisit(db,uid,b,check))
  if(path==='/family')return json(await manage(db,ctx,b,check))
@@ -317,29 +330,17 @@ async function api(req,env,path,uid,email){
  return json({},404)
 }
 function bytes(s){return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
-function entry(returnTo){
- const link='/signin-with-chatgpt?return_to='+encodeURIComponent(returnTo)
- return serve(`<!doctype html><html lang="pl"><head>
- <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
- <title>Moja lodówka</title><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/180.png">
- <link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css"></head>
- <body><main class="welcome"><section class="card"><img src="/icon.svg" width="82" height="82" alt="">
- <h1>Moja lodówka</h1>
- <p>Zaloguj się dowolnym kontem ChatGPT. Nie potrzebujesz zaproszenia.</p>
- <a class="login primary" href="${link}" target="_top">Zaloguj się przez ChatGPT</a>
- <small>Nowe konto otrzyma własną, pustą lodówkę. Administrator widzi kod konta, aktywność w aplikacji i stan powiadomień. Zgodą na testy zarządzasz w Opcjach.</small>
- </section></main></body></html>`,'text/html; charset=utf-8')
-}
 export default {async fetch(req,env){
- const path=new URL(req.url).pathname,uid=req.headers.get('oai-authenticated-user-id')
+ const path=new URL(req.url).pathname
+ if(path.startsWith('/api/')&&new URL(req.url).search)return json({error:'Nieoczekiwane parametry.'},400)
+ const uid=env.user?.id, email=env.user?.email
  try{
-  const email=req.headers.get('oai-authenticated-user-email')?.trim().toLowerCase()
   if(path==='/mcp'&&req.method==='POST'){
    const scheduler=uid&&email&&JSON.parse(env.HOUSEHOLD||'[]').includes(email)
    return await mcp(req,env,scheduler?uid:null,!!uid&&!!email&&email===env.STATS_OWNER?.toLowerCase())
   }
   if(!uid&&(path==='/'||path==='/index.html')){
-   return entry(new URL(req.url).searchParams.get('due')==='1'?'/?due=1':'/')
+   return serve(assets['/auth.html'],'text/html; charset=utf-8')
   }
   if(path==='/api/test-shown'){
    await markShown(req,env.DB)

@@ -26,15 +26,22 @@ const msg=t=>{clearTimeout(timer);$('toast').hidden=false;$('toast').textContent
 function fail(e){if(needsLogin)return;if(sheet.open&&$('err'))$('err').textContent=e.message;else msg(e.message)}
 let needsLogin=false
 function requireLogin(){
+ if(needsLogin)return
  needsLogin=true
  stop()
- if(sheet.open)close()
- $('home').hidden=true
- document.querySelector('nav').hidden=true
- document.querySelector('header').hidden=true
- $('other').hidden=false
- $('other').innerHTML=empty('Zaloguj się do lodówki','Sesja wygasła. Wróć do zapasów, logując się przez ChatGPT.')+
- '<a class="login primary" target="_top" href="/signin-with-chatgpt?return_to=%2F">Zaloguj się przez ChatGPT</a>'
+ document.body.replaceChildren()
+ location.replace(location.search.includes('due=1')?'/?due=1':'/')
+}
+window.addEventListener('storage',e=>{if(e.key==='ml-account-change')requireLogin()})
+window.addEventListener('pageshow',e=>{if(e.persisted)requireLogin()})
+async function signOut(all=false){
+ const response=await fetch(all?'/auth/logout-all':'/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:storedDevice()})})
+ if(!response.ok)throw Error('Nie udało się wylogować. Spróbuj ponownie.')
+ rememberDevice(false)
+ navigator.clearAppBadge?.().catch(()=>{})
+ registration?.getNotifications?.().then(list=>list.forEach(item=>item.close())).catch(()=>{})
+ try{localStorage.setItem('ml-account-change',crypto.randomUUID())}catch{}
+ requireLogin()
 }
 async function api(path,body){
  const r=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',redirect:'manual',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,scope:body.action==='visit'?undefined:data.scope})}:{})})
@@ -263,7 +270,11 @@ function other(){
   const done=data.products.filter(p=>p.consumed_at).sort((a,b)=>b.consumed_at.localeCompare(a.consumed_at)),lost=done.filter(p=>p.info.waste)
   el.innerHTML=`<div class="row"><h2>Historia</h2>${btn('stats','Statystyki')}</div><div class="card"><h3>Zużyte: ${done.length-lost.length} · Wyrzucone: ${lost.length}</h3><p>Wartość znanych strat · ${lost.some(p=>p.info.priceKnown||p.info.price)?lost.reduce((n,p)=>n+(p.info.price||0),0).toFixed(2)+' zł':'brak cen'}</p></div>`+done.map(card).join('')
  }else{
-  el.innerHTML=`<h2>Ustawienia</h2>${data.study?.admin?adminLink():''}${hoursPanel()}${profileForm(data.profile)}${familyPanel()}
+  el.innerHTML=`<h2>Ustawienia</h2>
+  <div class="card"><small>Twoje konto</small><p>${esc(data.email)}</p>
+   ${btn('logout','Wyloguj się','','soft wide')}${btn('logoutAll','Wyloguj na wszystkich urządzeniach','','wide')}
+   <small>Wylogowanie wyłącza przypomnienia na wybranych urządzeniach.</small></div>
+  ${data.study?.admin?adminLink():''}${hoursPanel()}${profileForm(data.profile)}${familyPanel()}
   <div class="card"><h3>Na ekranie głównym</h3><p>iPhone od iOS 16.4: w Safari wybierz Udostępnij → Do ekranu głównego. Otwórz jako aplikację www, a potem uruchom z ikony.</p><p>Android: w menu Chrome wybierz Dodaj do ekranu głównego lub Zainstaluj aplikację.</p></div>
   ${btn('reload','Odśwież','','soft wide')}
   ${participation(data.study,data.shared)}
@@ -515,12 +526,13 @@ document.addEventListener('submit',e=>{
    await api('activity',{action:'profile',label:fields.label,allow:fields.allow==='on'})
    await load();msg('Zapisano ustawienia konta');return
   }
-  if(formEl.id==='fridgeName')return familyAction({action:fields.ref?'rename':'new',...fields})
+  if(formEl.id==='fridgeName')return familyAction(fields.ref?{action:'rename',...fields}:{action:'new',title:fields.title})
   if(formEl.id==='acceptFamily')return familyAction({action:'accept',...fields})
   if(formEl.id==='shopping'){await api('shop',fields);formEl.reset();await load();msg('Dodano do listy zakupów');return}
   if(editing.processing)throw Error('Poczekaj chwilę na zdjęcie.')
   if(!$('openBox').checked){fields.opened='';fields.days=0}
-  const item={...editing,...fields}
+  const {id,shopId,code,image,jpeg,off}=editing
+  const item={id,shopId,code,image,jpeg,off,...fields}
   await api('save',item)
   close();reset();view='home';msg('Zapisano produkt')
   await load();window.scrollTo(0,0)
@@ -533,6 +545,8 @@ document.addEventListener('click',e=>{
  const {a,id}=b.dataset,p=data.products.find(p=>p.id===id)
  if(a==='close'){close();return}
  if(busy)return
+ if(a==='logout')return run(signOut)
+ if(a==='logoutAll'&&confirm('Zakończyć wszystkie sesje i wyłączyć powiadomienia na wszystkich urządzeniach?'))return run(()=>signOut(true))
  if(a==='admin'&&data.study?.admin){adminReport=null;reset();go('admin');return}
  if(a==='refreshAdmin')return refreshAccounts()
  if(a==='adminFilter'){adminFilter=id;redrawAccounts();return}
@@ -601,7 +615,7 @@ document.addEventListener('click',e=>{
  if(['decline','join','leave','skip','rate','clearBaseline'].includes(a)){
   if(a==='clearBaseline'&&!confirm('Usunąć porównanie 14 dni? Historia produktów zostanie zachowana.'))return
   return run(async()=>{
-   await api('study',{action:a,rating:Number(id)})
+   await api('study',a==='rate'?{action:a,rating:Number(id)}:{action:a})
    close();await load()
    msg(({decline:'Zawsze możesz dołączyć w Statystykach',join:'Zapisano zgodę',leave:'Wycofano zgodę',skip:'Pominięto ankietę',rate:'Dziękujemy za ocenę!',clearBaseline:'Usunięto porównanie'})[a])
   })

@@ -8,8 +8,8 @@ const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Warsaw'}).format(new
 const date=n=>new Date(Date.parse(day)+n*86400000).toISOString().slice(0,10)
 async function call(path,body,uid='a',status=200){
  const headers={'content-type':'application/json'}
- if(uid){headers['oai-authenticated-user-id']=uid;headers['oai-authenticated-user-email']=uid+'@example.org'}
- const r=await worker.fetch(new Request('https://example.test/'+path,{method:body?'POST':'GET',headers,body:JSON.stringify(body)}),env)
+ const user=uid?{id:uid,email:uid+'@example.org'}:null
+ const r=await worker.fetch(new Request('https://example.test/'+path,{method:body?'POST':'GET',headers,body:JSON.stringify(body)}),{...env,user})
  assert.equal(r.status,status,path)
  return r.headers.get('content-type').includes('json')?r.json():r.arrayBuffer()
 }
@@ -22,9 +22,9 @@ test('private site, icons, app, scanner and SW',async()=>{
 test('Safari: anonymous landing, manifest, login and access restrictions',async()=>{
  const decode=b=>new TextDecoder().decode(b)
  const page=decode(await call('',undefined,''))
- assert.match(page,/href="\/signin-with-chatgpt\?return_to=%2F"/)
+ assert.match(page,/id="authForm"/)
  assert.doesNotMatch(page,/app\.js/)
- assert.match(decode(await call('?due=1',undefined,'')),/return_to=%2F%3Fdue%3D1/)
+ assert.match(decode(await call('?due=1',undefined,'')),/auth\.js/)
  assert.match(decode(await call('index.html',undefined,'unknown')),/app\.js/)
  assert.match(decode(await call('',undefined,'b')),/app\.js/)
  await call('manifest.webmanifest',undefined,'')
@@ -45,7 +45,7 @@ test('Safari: anonymous landing, manifest, login and access restrictions',async(
   assert.deepEqual(separate.products,[])
   assert.deepEqual(separate.catalog,[])
  }
- const noEmail=await worker.fetch(new Request('https://example.test/api/data',{headers:{'oai-authenticated-user-id':newUser}}),env)
+ const noEmail=await worker.fetch(new Request('https://example.test/api/data'),{...env,user:{id:newUser}})
  assert.equal((await noEmail.json()).products[0].name,'Jogurt')
  const admin=await call('mcp',{id:1,method:'tools/call',params:{name:'run_daily_check',arguments:{dry_run:true}}},newUser)
  assert.equal(admin.result.isError,true)
