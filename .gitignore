@@ -13,3 +13,10 @@ node_modules/
 *.pem
 *.key
 *.log
+
+.local/
+*.zip
+*.bak
+*.pfx
+*.p12
+!.env.example
